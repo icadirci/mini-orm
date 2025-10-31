@@ -23,7 +23,7 @@ class QueryBuilder
     /**
      * Add a WHERE clause
      */
-    public function where(string $column, string $operator = "=", $value): static
+    public function where(string $column, $value, string $operator = "="): static
     {
         $this->wheres[] = "$column $operator ?";
         $this->bindings[] = $value;
