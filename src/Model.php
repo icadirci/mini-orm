@@ -2,6 +2,11 @@
 
 namespace ORM;
 
+use ORM\Relations\BelongsTo;
+use ORM\Relations\BelongsToMany;
+use ORM\Relations\HasMany;
+use ORM\Relations\HasOne;
+
 abstract class Model
 {
     protected string $table;
@@ -99,6 +104,74 @@ abstract class Model
     {
         return static::query()->exists();
     }
+
+    public static function count(): int
+    {
+        return static::query()->count();
+    }
+
+    /**
+     * Define a belongs to relationship
+     * 
+     * @param string $related
+     * @param string $foreignKey
+     * @param string $localKey
+     * @return mixed
+     */
+    public function belongsTo(string $related, string $foreignKey, string $localKey = 'id')
+    {
+        return (new BelongsTo($this, $related, $foreignKey, $localKey))->get();
+    }
+
+    /**
+     * Define a has many relationship
+     * 
+     * @param string $related
+     * @param string $foreignKey
+     * @param string $localKey
+     * @return mixed
+     */
+    public function hasMany(string $related, string $foreignKey, string $localKey = 'id')
+    {
+        return (new HasMany($this, $related, $foreignKey, $localKey))->get();
+    }
+
+    /**
+     * Define a has one relationship
+     * 
+     * @param string $related
+     * @param string $foreignKey
+     * @param string $localKey
+     * @return mixed
+     */
+    public function hasOne(string $related, string $foreignKey, string $localKey = 'id')
+    {
+        return (new HasOne($this, $related, $foreignKey, $localKey))->get();
+    }
+
+    /**
+     * Define a belongs to many relationship
+     * 
+     * @param string $related
+     * @param string $pivotTable
+     * @param string $foreignPivotKey
+     * @param string $relatedPivotKey
+     * @param string $localKey
+     * @param string $relatedKey
+     * @return mixed
+     */
+    public function belongsToMany(string $related, string $pivotTable, string $foreignPivotKey, string $relatedPivotKey, string $localKey = 'id', string $relatedKey = 'id') {
+        return (new BelongsToMany(
+            $this,
+            $related,
+            $pivotTable,
+            $foreignPivotKey,
+            $relatedPivotKey,
+            $localKey,
+            $relatedKey
+        ))->get();
+    }
+
 
     /**
      * Handle dynamic static method calls to the query builder

@@ -63,7 +63,7 @@ class QueryBuilder
 
         $stmt = Database::getConnection()->prepare($sql);
         $stmt->execute($this->bindings);
-
+        
         return $stmt->fetchAll();
     }
 
@@ -96,5 +96,25 @@ class QueryBuilder
         $stmt->execute($this->bindings);
 
         return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * Count the number of records for the query
+     * 
+     * @return int
+     */
+    public function count(): int
+    {
+        $sql = "SELECT COUNT(*) as count FROM {$this->table}";
+
+        if ($this->wheres) {
+            $sql .= " WHERE " . implode(' AND ', $this->wheres);
+        }
+
+        $stmt = Database::getConnection()->prepare($sql);
+        $stmt->execute($this->bindings);
+
+        $result = $stmt->fetch();
+        return (int)($result['count'] ?? 0);
     }
 }
