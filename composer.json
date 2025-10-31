@@ -2,12 +2,12 @@
     "autoload": {
         "psr-4": {
             "ORM\\": "src/"
-        }
+        },
+        "files": [
+            "src/Helpers/env.php"
+        ]
     },
     "require": {
         "php": ">=8.2"
-    },
-    "files": [
-        "src/Helpers/env.php"
-    ]
+    }
 }
