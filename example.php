@@ -40,3 +40,12 @@ Post::create([
 
 
 echo 'Total Posts: ' . Post::count() . "\n";
+
+
+$posts = Post::with('user')->get();
+foreach ($posts as $post) {
+    print_r($post);
+    echo "\n";
+}
+
+echo '<br><br>';

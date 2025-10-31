@@ -20,7 +20,7 @@ abstract class Model
     public static function query(): QueryBuilder
     {
         $instance = new static;
-        return new QueryBuilder($instance->table);
+        return new QueryBuilder($instance->table, $instance);
     }
 
     /**
@@ -118,9 +118,11 @@ abstract class Model
      * @param string $localKey
      * @return mixed
      */
-    public function belongsTo(string $related, string $foreignKey, string $localKey = 'id')
+    public function belongsTo(string $related, string $foreignKey, string $localKey = 'id', bool $returnRelation = false)
     {
-        return (new BelongsTo($this, $related, $foreignKey, $localKey))->get();
+        $relation = new BelongsTo($this, $related, $foreignKey, $localKey);
+
+        return $returnRelation ? $relation : $relation->get();
     }
 
     /**
@@ -131,9 +133,11 @@ abstract class Model
      * @param string $localKey
      * @return mixed
      */
-    public function hasMany(string $related, string $foreignKey, string $localKey = 'id')
+    public function hasMany(string $related, string $foreignKey, string $localKey = 'id', bool $returnRelation = false)
     {
-        return (new HasMany($this, $related, $foreignKey, $localKey))->get();
+        $relation = new HasMany($this, $related, $foreignKey, $localKey);
+
+        return $returnRelation ? $relation : $relation->get();
     }
 
     /**
@@ -144,9 +148,11 @@ abstract class Model
      * @param string $localKey
      * @return mixed
      */
-    public function hasOne(string $related, string $foreignKey, string $localKey = 'id')
+    public function hasOne(string $related, string $foreignKey, string $localKey = 'id', bool $returnRelation = false)
     {
-        return (new HasOne($this, $related, $foreignKey, $localKey))->get();
+        $relation = new HasOne($this, $related, $foreignKey, $localKey);
+
+        return $returnRelation ? $relation : $relation->get();
     }
 
     /**
@@ -160,8 +166,16 @@ abstract class Model
      * @param string $relatedKey
      * @return mixed
      */
-    public function belongsToMany(string $related, string $pivotTable, string $foreignPivotKey, string $relatedPivotKey, string $localKey = 'id', string $relatedKey = 'id') {
-        return (new BelongsToMany(
+    public function belongsToMany(
+        string $related,
+        string $pivotTable,
+        string $foreignPivotKey,
+        string $relatedPivotKey,
+        string $localKey = 'id',
+        string $relatedKey = 'id',
+        bool $returnRelation = false
+    ) {
+        $relation = new BelongsToMany(
             $this,
             $related,
             $pivotTable,
@@ -169,7 +183,9 @@ abstract class Model
             $relatedPivotKey,
             $localKey,
             $relatedKey
-        ))->get();
+        );
+
+        return $returnRelation ? $relation : $relation->get();
     }
 
 

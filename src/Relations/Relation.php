@@ -11,7 +11,7 @@ abstract class Relation
     protected string $related;
     protected string $foreignKey;
     protected string $localKey;
-    protected string $relatedKey;
+    protected string $relatedKey = 'id';
 
     public function __construct(object $parent, string $related, string $foreignKey, string $localKey)
     {
@@ -22,4 +22,24 @@ abstract class Relation
     }
 
     abstract public function get();
+
+    public function getRelatedClass(): string
+    {
+        return $this->related;
+    }
+
+    public function getForeignKey(): string
+    {
+        return $this->foreignKey;
+    }
+
+    public function getLocalKey(): string
+    {
+        return $this->localKey;
+    }
+
+    public function getRelatedKey(): string
+    {
+        return $this->relatedKey;
+    }
 }

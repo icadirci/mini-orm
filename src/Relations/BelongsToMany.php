@@ -42,10 +42,23 @@ class BelongsToMany extends Relation
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-
         $relatedClass = $this->related;
 
         return $relatedClass::whereIn($this->relatedKey, $ids)->get();
+    }
+
+    public function getPivotTable(): string
+    {
+        return $this->pivotTable;
+    }
+
+    public function getForeignPivotKey(): string
+    {
+        return $this->foreignPivotKey;
+    }
+
+    public function getRelatedPivotKey(): string
+    {
+        return $this->relatedPivotKey;
     }
 }

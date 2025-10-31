@@ -2,7 +2,6 @@
 namespace ORM\Models;
 
 use ORM\Model;
-use ORM\Models\User;
 
 class Post extends Model
 {
@@ -11,8 +10,8 @@ class Post extends Model
         'user_id', 'title', 'content', 'status', 'user_id'
     ];
 
-    public function user()
+    public function user(bool $asRelation = false)
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        return $this->belongsTo(User::class, 'user_id', 'id', $asRelation);
     }
 }

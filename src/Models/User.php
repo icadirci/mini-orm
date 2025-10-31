@@ -3,8 +3,6 @@
 namespace ORM\Models;
 
 use ORM\Model;
-use ORM\Relations\Post;
-use ORM\Relations\Role;
 
 class User extends Model
 {
@@ -13,12 +11,12 @@ class User extends Model
         'name', 'surname', 'email', 'password', 'status'
     ];
 
-    public function posts()
+    public function posts(bool $asRelation = false)
     {
-        return $this->hasMany(Post::class, 'user_id', 'id');
+        return $this->hasMany(Post::class, 'user_id', 'id', $asRelation);
     }
 
-    public function roles()
+    public function roles(bool $asRelation = false)
     {
         return $this->belongsToMany(
             Role::class,
@@ -26,7 +24,8 @@ class User extends Model
             'user_id',
             'role_id',
             'id',
-            'id'
+            'id',
+            $asRelation
         );
     }
 }
