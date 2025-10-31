@@ -76,4 +76,25 @@ class QueryBuilder
         $result = $this->get();
         return $result[0] ?? null;
     }
+
+    /**
+     * Check if any records exist for the query
+     *
+     * @return bool
+     */
+    public function exists(): bool
+    {
+        $sql = "SELECT 1 FROM {$this->table}";
+
+        if ($this->wheres) {
+            $sql .= " WHERE " . implode(' AND ', $this->wheres);
+        }
+
+        $sql .= " LIMIT 1";
+
+        $stmt = Database::getConnection()->prepare($sql);
+        $stmt->execute($this->bindings);
+
+        return $stmt->fetchColumn() !== false;
+    }
 }

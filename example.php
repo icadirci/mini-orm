@@ -17,9 +17,12 @@ try {
     echo "Error: " . $e->getMessage() . "\n";
 }
 
-
-$user = User::create(['name' => 'Ali', 'email' => 'ali@example.com', 'password' => 'secret']);
-print_r($user);
+echo '<pre>';
+if (User::where('email', 'ibrahimh.cadirci@gmail.com')->exists()) {
+    echo "User exists.\n";
+} else {
+    $user = User::create(['name' => 'İbrahim Halil', 'surname' => 'Çadırcı', 'email' => 'ibrahimh.cadirci@gmail.com', 'password' => md5('123456'), 'status' => 'active']);
+}
 
 // Find
-print_r(User::find(1));
+print_r(User::first());

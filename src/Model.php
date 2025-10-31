@@ -67,11 +67,11 @@ abstract class Model
         $set = implode(", ", array_map(fn($f) => "$f = ?", array_keys($fields)));
 
         $sql = "UPDATE {$instance->table} SET $set WHERE id = ?";
-        
+
         $stmt = Database::getConnection()->prepare($sql);
         $statementData = array_values($fields);
         $statementData[] = $id;
-        
+
         return $stmt->execute($statementData);
     }
 
@@ -87,6 +87,17 @@ abstract class Model
         $sql = "DELETE FROM {$instance->table} WHERE id = ?";
         $stmt = Database::getConnection()->prepare($sql);
         return $stmt->execute([$id]);
+    }
+
+    /**
+     * Check if record exists matching conditions
+     *
+     * @param mixed ...$args
+     * @return bool
+     */
+    public static function exists(): bool
+    {
+        return static::query()->exists();
     }
 
     /**
