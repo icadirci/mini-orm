@@ -44,7 +44,7 @@ echo 'Total Posts: ' . Post::count() . "\n";
 
 $posts = Post::with('user')->get();
 foreach ($posts as $post) {
-    print_r($post);
+    print_r($post->title);
     echo "\n";
 }
 

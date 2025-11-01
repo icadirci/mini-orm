@@ -121,17 +121,23 @@ class QueryBuilder
 
         $results = $stmt->fetchAll();
 
-        if (empty($results) || empty($this->with) || !$this->model) {
+        if (!$this->model) {
             return $results;
         }
 
-        return $this->eagerLoad($results);
+        if (!empty($results) && !empty($this->with)) {
+            $results = $this->eagerLoad($results);
+        }
+
+        return array_map(function ($row) {
+            return $this->hydrateModel($row);
+        }, $results);
     }
 
     /**
      * Get the first result
      */
-    public function first(): ?array
+    public function first(): ?Model
     {
         $this->limit(1);
         $result = $this->get();
@@ -188,6 +194,13 @@ class QueryBuilder
         return $rows;
     }
 
+    /**
+     * Eager load a specific relation
+     * 
+     * @param array $rows
+     * @param string $relationName
+     * @return array
+     */
     protected function eagerLoadRelation(array $rows, string $relationName): array
     {
         $relation = $this->getRelationInstance($relationName);
@@ -215,6 +228,12 @@ class QueryBuilder
         return $rows;
     }
 
+    /**
+     * Get the relation instance from the model
+     * 
+     * @param string $relationName
+     * @return Relation|null
+     */
     protected function getRelationInstance(string $relationName): ?Relation
     {
         if (!$this->model || !method_exists($this->model, $relationName)) {
@@ -237,6 +256,14 @@ class QueryBuilder
         return $result instanceof Relation ? $result : null;
     }
 
+    /**
+     * Eager load hasMany relation
+     * 
+     * @param array $rows
+     * @param Relation $relation
+     * @param string $name
+     * @return array
+     */
     protected function eagerLoadHasMany(array $rows, Relation $relation, string $name): array
     {
         $localKey = $relation->getLocalKey();
@@ -244,8 +271,11 @@ class QueryBuilder
 
         $keys = [];
         foreach ($rows as $row) {
-            if (array_key_exists($localKey, $row)) {
-                $keys[] = $row[$localKey];
+            if ($this->rowHasKey($row, $localKey)) {
+                $value = $this->getRowValue($row, $localKey);
+                if ($value !== null) {
+                    $keys[] = $value;
+                }
             }
         }
 
@@ -253,7 +283,7 @@ class QueryBuilder
 
         if (empty($keys)) {
             foreach ($rows as &$row) {
-                $row[$name] = [];
+                $this->setRowValue($row, $name, []);
             }
             unset($row);
 
@@ -265,34 +295,58 @@ class QueryBuilder
 
         $grouped = [];
         foreach ($relatedRows as $relatedRow) {
-            if (!array_key_exists($foreignKey, $relatedRow)) {
+            if (!$this->rowHasKey($relatedRow, $foreignKey)) {
                 continue;
             }
 
-            $grouped[$relatedRow[$foreignKey]][] = $relatedRow;
+            $key = $this->getRowValue($relatedRow, $foreignKey);
+            if ($key !== null) {
+                $grouped[$key][] = $relatedRow;
+            }
         }
 
         foreach ($rows as &$row) {
-            $key = $row[$localKey] ?? null;
-            $row[$name] = ($key !== null && isset($grouped[$key])) ? $grouped[$key] : [];
+            $key = $this->getRowValue($row, $localKey);
+            $this->setRowValue(
+                $row,
+                $name,
+                ($key !== null && isset($grouped[$key])) ? $grouped[$key] : []
+            );
         }
         unset($row);
 
         return $rows;
     }
 
+    /**
+     * Eager load hasOne relation
+     * 
+     * @param array $rows
+     * @param HasOne $relation
+     * @param string $name
+     * @return array
+     */
     protected function eagerLoadHasOne(array $rows, HasOne $relation, string $name): array
     {
         $rows = $this->eagerLoadHasMany($rows, $relation, $name);
 
         foreach ($rows as &$row) {
-            $row[$name] = $row[$name][0] ?? null;
+            $current = $this->getRowValue($row, $name);
+            $this->setRowValue($row, $name, $current[0] ?? null);
         }
         unset($row);
 
         return $rows;
     }
 
+    /**
+     * Eager load belongsTo relation
+     * 
+     * @param array $rows
+     * @param BelongsTo $relation
+     * @param string $name
+     * @return array
+     */
     protected function eagerLoadBelongsTo(array $rows, BelongsTo $relation, string $name): array
     {
         $foreignKey = $relation->getForeignKey();
@@ -300,8 +354,11 @@ class QueryBuilder
 
         $ids = [];
         foreach ($rows as $row) {
-            if (array_key_exists($foreignKey, $row) && $row[$foreignKey] !== null) {
-                $ids[] = $row[$foreignKey];
+            if ($this->rowHasKey($row, $foreignKey)) {
+                $value = $this->getRowValue($row, $foreignKey);
+                if ($value !== null) {
+                    $ids[] = $value;
+                }
             }
         }
 
@@ -309,7 +366,7 @@ class QueryBuilder
 
         if (empty($ids)) {
             foreach ($rows as &$row) {
-                $row[$name] = null;
+                $this->setRowValue($row, $name, null);
             }
             unset($row);
 
@@ -321,24 +378,36 @@ class QueryBuilder
 
         $dictionary = [];
         foreach ($relatedRows as $relatedRow) {
-            if (!array_key_exists($ownerKey, $relatedRow)) {
+            if (!$this->rowHasKey($relatedRow, $ownerKey)) {
                 continue;
             }
 
-            $dictionary[$relatedRow[$ownerKey]] = $relatedRow;
+            $dictionary[$this->getRowValue($relatedRow, $ownerKey)] = $relatedRow;
         }
 
         foreach ($rows as &$row) {
-            $foreignValue = $row[$foreignKey] ?? null;
-            $row[$name] = ($foreignValue !== null && array_key_exists($foreignValue, $dictionary))
-                ? $dictionary[$foreignValue]
-                : null;
+            $foreignValue = $this->getRowValue($row, $foreignKey);
+            $this->setRowValue(
+                $row,
+                $name,
+                ($foreignValue !== null && array_key_exists($foreignValue, $dictionary))
+                    ? $dictionary[$foreignValue]
+                    : null
+            );
         }
         unset($row);
 
         return $rows;
     }
 
+    /**
+     * Eager load belongsToMany relation
+     * 
+     * @param array $rows
+     * @param BelongsToMany $relation
+     * @param string $name
+     * @return array
+     */
     protected function eagerLoadBelongsToMany(array $rows, BelongsToMany $relation, string $name): array
     {
         $localKey = $relation->getLocalKey();
@@ -348,8 +417,11 @@ class QueryBuilder
 
         $parentKeys = [];
         foreach ($rows as $row) {
-            if (array_key_exists($localKey, $row)) {
-                $parentKeys[] = $row[$localKey];
+            if ($this->rowHasKey($row, $localKey)) {
+                $value = $this->getRowValue($row, $localKey);
+                if ($value !== null) {
+                    $parentKeys[] = $value;
+                }
             }
         }
 
@@ -357,7 +429,7 @@ class QueryBuilder
 
         if (empty($parentKeys)) {
             foreach ($rows as &$row) {
-                $row[$name] = [];
+                $this->setRowValue($row, $name, []);
             }
             unset($row);
 
@@ -394,7 +466,7 @@ class QueryBuilder
 
         if (empty($relatedIds)) {
             foreach ($rows as &$row) {
-                $row[$name] = [];
+                $this->setRowValue($row, $name, []);
             }
             unset($row);
 
@@ -406,15 +478,18 @@ class QueryBuilder
 
         $relatedMap = [];
         foreach ($relatedRows as $relatedRow) {
-            if (!array_key_exists($relatedKey, $relatedRow)) {
+            if (!$this->rowHasKey($relatedRow, $relatedKey)) {
                 continue;
             }
 
-            $relatedMap[$relatedRow[$relatedKey]] = $relatedRow;
+            $key = $this->getRowValue($relatedRow, $relatedKey);
+            if ($key !== null) {
+                $relatedMap[$key] = $relatedRow;
+            }
         }
 
         foreach ($rows as &$row) {
-            $key = $row[$localKey] ?? null;
+            $key = $this->getRowValue($row, $localKey);
             $relatedCollection = [];
 
             if ($key !== null && isset($pivotMap[$key])) {
@@ -425,10 +500,91 @@ class QueryBuilder
                 }
             }
 
-            $row[$name] = $relatedCollection;
+            $this->setRowValue($row, $name, $relatedCollection);
         }
         unset($row);
 
         return $rows;
+    }
+
+    /**
+     * Hydrate a model from a database row
+     * 
+     * @param mixed $row
+     * @return Model
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     */
+    protected function hydrateModel($row): Model
+    {
+        if ($row instanceof Model) {
+            return $row;
+        }
+
+        if (!is_array($row)) {
+            throw new \InvalidArgumentException('Unable to hydrate model from non-array row.');
+        }
+
+        return $this->model->newFromBuilder($row);
+    }
+
+    /**
+     * Check if the row has a specific key
+     * 
+     * @param mixed $row
+     * @param string $key
+     * @return bool
+     */
+    protected function rowHasKey($row, string $key): bool
+    {
+        if (is_array($row)) {
+            return array_key_exists($key, $row);
+        }
+
+        if ($row instanceof Model) {
+            return $row->offsetExists($key);
+        }
+
+        return false;
+    }
+
+    /**
+     * Get the value of a specific key from the row
+     * 
+     * @param mixed $row
+     * @param string $key
+     * @return mixed
+     */
+    protected function getRowValue($row, string $key)
+    {
+        if (is_array($row)) {
+            return $row[$key] ?? null;
+        }
+
+        if ($row instanceof Model) {
+            return $row[$key] ?? null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Set the value of a specific key in the row
+     * 
+     * @param mixed $row
+     * @param string $key
+     * @param mixed $value 
+     * @return void
+     */
+    protected function setRowValue(&$row, string $key, $value): void
+    {
+        if (is_array($row)) {
+            $row[$key] = $value;
+            return;
+        }
+
+        if ($row instanceof Model) {
+            $row[$key] = $value;
+        }
     }
 }
